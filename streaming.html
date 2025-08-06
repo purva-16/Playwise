@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamWise - Music Streaming Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .streaming-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .main-player {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-player::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .now-playing {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .album-art {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 15px;
+            margin-right: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: pulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        .song-info h2 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .song-info p {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .streaming-quality {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .control-btn.play {
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .control-btn.play:hover {
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.6);
+        }
+
+        .progress-container {
+            margin-bottom: 20px;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 10px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .buffer-indicator {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .streaming-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #4ecdc4;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .buffer-visualizer {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .buffer-visualizer h3 {
+            margin-bottom: 20px;
+            color: #4ecdc4;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chunk-container {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .chunk {
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .chunk.loading {
+            background: linear-gradient(90deg, #ff9800, #f57c00);
+            animation: chunkLoad 1s ease-in-out;
+        }
+
+        .chunk.buffered {
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+        }
+
+        .chunk.played {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .chunk.empty {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes chunkLoad {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .buffer-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .playlist-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .playlist-section h3 {
+            margin-bottom: 20px;
+            color: #4ecdc4;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .song-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .song-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .song-item.current {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+            border: 1px solid rgba(102, 126, 234, 0.5);
+        }
+
+        .song-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .song-details {
+            flex: 1;
+        }
+
+        .song-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .song-artist {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .song-duration {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-left: auto;
+        }
+
+        .quality-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .quality-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .quality-btn:hover, .quality-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #667eea;
+        }
+
+        .network-simulation {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .network-btn {
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .network-btn:hover, .network-btn.active {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+        }
+
+        .streaming-logs {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .log-timestamp {
+            color: #4ecdc4;
+            margin-right: 10px;
+        }
+
+        .log-info { color: #4CAF50; }
+        .log-warning { color: #ff9800; }
+        .log-error { color: #f44336; }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .volume-slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .loading-indicator {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .bitrate-indicator {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            margin-left: auto;
+            animation: bitrateFlash 2s ease-in-out infinite;
+        }
+
+        @keyframes bitrateFlash {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .streaming-metrics {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+            
+            .now-playing {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .album-art {
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 StreamWise</h1>
+            <p class="subtitle">Real-time Music Streaming Simulation</p>
+            <div class="streaming-info">
+                <strong>Advanced Features:</strong> Chunked Loading • Progressive Buffering • Adaptive Bitrate • Network Simulation
+            </div>
+        </div>
+
+        <div class="main-player">
+            <div class="loading-indicator" id="loadingIndicator"></div>
+            
+            <div class="now-playing">
+                <div class="album-art" id="albumArt">🎵</div>
+                <div class="song-info">
+                    <h2 id="currentTitle">Select a song to start streaming</h2>
+                    <p id="currentArtist">Choose from the playlist below</p>
+                    <div class="streaming-quality" id="qualityIndicator">Waiting...</div>
+                </div>
+            </div>
+
+            <div class="quality-selector">
+                <div class="quality-btn active" onclick="setQuality('low')" data-quality="low">
+                    96 kbps <br><small>Low Quality</small>
+                </div>
+                <div class="quality-btn" onclick="setQuality('medium')" data-quality="medium">
+                    192 kbps <br><small>Medium Quality</small>
+                </div>
+                <div class="quality-btn" onclick="setQuality('high')" data-quality="high">
+                    320 kbps <br><small>High Quality</small>
+                </div>
+                <div class="quality-btn" onclick="setQuality('lossless')" data-quality="lossless">
+                    1411 kbps <br><small>Lossless</small>
+                </div>
+            </div>
+
+            <div class="network-simulation">
+                <div class="network-btn active" onclick="setNetworkSpeed('fast')" data-speed="fast">
+                    🚀 Fast (50 Mbps)
+                </div>
+                <div class="network-btn" onclick="setNetworkSpeed('medium')" data-speed="medium">
+                    📶 Medium (10 Mbps)
+                </div>
+                <div class="network-btn" onclick="setNetworkSpeed('slow')" data-speed="slow">
+                    🐌 Slow (2 Mbps)
+                </div>
+                <div class="network-btn" onclick="setNetworkSpeed('unstable')" data-speed="unstable">
+                    📡 Unstable
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" onclick="previousSong()">
+                    <i class="fas fa-step-backward"></i>
+                </button>
+                <button class="control-btn play" onclick="togglePlayback()" id="playButton">
+                    <i class="fas fa-play" id="playIcon"></i>
+                </button>
+                <button class="control-btn" onclick="nextSong()">
+                    <i class="fas fa-step-forward"></i>
+                </button>
+                <button class="control-btn" onclick="toggleShuffle()" id="shuffleBtn">
+                    <i class="fas fa-random"></i>
+                </button>
+            </div>
+
+            <div class="progress-container">
+                <div class="time-display">
+                    <span id="currentTime">0:00</span>
+                    <span id="totalTime">0:00</span>
+                </div>
+                <div class="progress-bar" onclick="seekTo(event)">
+                    <div class="buffer-indicator" id="bufferIndicator"></div>
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <div class="volume-control">
+                <i class="fas fa-volume-down"></i>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70" oninput="setVolume(this.value)">
+                <i class="fas fa-volume-up"></i>
+                <div class="bitrate-indicator" id="bitrateIndicator">0 kbps</div>
+            </div>
+        </div>
+
+        <div class="streaming-metrics">
+            <div class="metric-card">
+                <div class="metric-value" id="bufferHealth">0%</div>
+                <div class="metric-label">Buffer Health</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="downloadSpeed">0</div>
+                <div class="metric-label">Download Speed (Mbps)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="chunksLoaded">0</div>
+                <div class="metric-label">Chunks Loaded</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="dataUsed">0</div>
+                <div class="metric-label">Data Used (MB)</div>
+            </div>
+        </div>
+
+        <div class="buffer-visualizer">
+            <h3><i class="fas fa-chart-line"></i> Real-time Buffer Visualization</h3>
+            <div class="chunk-container" id="chunkContainer"></div>
+            <div class="buffer-stats">
+                <span>🟢 Buffered</span>
+                <span>🔵 Playing</span>
+                <span>🟠 Loading</span>
+                <span>⚪ Empty</span>
+            </div>
+        </div>
+
+        <div class="playlist-section">
+            <h3><i class="fas fa-list"></i> Streaming Playlist</h3>
+            <div id="playlist"></div>
+        </div>
+
+        <div class="streaming-logs" id="streamingLogs">
+            <div class="log-entry log-info">
+                <span class="log-timestamp">[00:00:00]</span>
+                StreamWise initialized - Ready for streaming simulation
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Streaming Configuration
+        const CHUNK_SIZE = 5; // seconds per chunk
+        const BUFFER_TARGET = 30; // seconds to buffer ahead
+        const MIN_BUFFER = 10; // minimum buffer before playing
+
+        // Quality settings (bitrate in kbps)
+        const QUALITY_SETTINGS = {
+            low: { bitrate: 96, chunkSize: 0.5 },
+            medium: { bitrate: 192, chunkSize: 1.0 },
+            high: { bitrate: 320, chunkSize: 1.5 },
+            lossless: { bitrate: 1411, chunkSize: 3.0 }
+        };
+
+        // Network speed simulation (Mbps)
+        const NETWORK_SPEEDS = {
+            fast: 50,
+            medium: 10,
+            slow: 2,
+            unstable: () => Math.random() * 8 + 2 // 2-10 Mbps randomly
+        };
+
+        // Sample songs with real metadata
+        const streamingSongs = [
+            {
+                id: 1,
+                title: "Clair de Lune",
+                artist: "Claude Debussy",
+                duration: 300,
+                url: "https://www.soundjay.com/misc/sounds/bell-ringing-05.wav", // Demo URL
+                genre: "Classical",
+                album: "Suite Bergamasque"
+            },
+            {
+                id: 2,
+                title: "Spring - Four Seasons",
+                artist: "Antonio Vivaldi",
+                duration: 420,
+                url: "https://www.soundjay.com/buttons/sounds/button-3.wav", // Demo URL
+                genre: "Classical",
+                album: "The Four Seasons"
+            },
+            {
+                id: 3,
+                title: "Für Elise",
+                artist: "Ludwig van Beethoven",
+                duration: 210,
+                url: "https://www.soundjay.com/misc/sounds/bell-ringing-05.wav", // Demo URL
+                genre: "Classical",
+                album: "Bagatelle No. 25"
+            },
+            {
+                id: 4,
+                title: "Canon in D",
+                artist: "Johann Pachelbel",
+                duration: 360,
+                url: "https://www.soundjay.com/buttons/sounds/button-10.wav", // Demo URL
+                genre: "Baroque",
+                album: "Chamber Music"
+            },
+            {
+                id: 5,
+                title: "The Blue Danube",
+                artist: "Johann Strauss II",
+                duration: 540,
+                url: "https://www.soundjay.com/misc/sounds/bell-ringing-05.wav", // Demo URL
+                genre: "Waltz",
+                album: "Waltzes"
+            }
+        ];
+
+        // Global State
+        let currentSong = null;
+        let currentSongIndex = 0;
+        let isPlaying = false;
+        let currentTime = 0;
+        let audioElement = null;
+        let currentQuality = 'low';
+        let networkSpeed = 'fast';
+        let bufferChunks = [];
+        let totalChunks = 0;
+        let loadedChunks = 0;
+        let isShuffleMode = false;
+        let volume = 70;
+
+        // Streaming Metrics
+        let streamingMetrics = {
+            bufferHealth: 0,
+            downloadSpeed: 0,
+            chunksLoaded: 0,
+            dataUsed: 0,
+            rebufferEvents: 0,
+            totalPlaytime: 0
+        };
+
+        // Initialize the streaming system
+        function initStreamingSystem() {
+            renderPlaylist();
+            initializeChunkVisualizer();
+            loadSong(0);
+            
+            logEvent("System initialized with advanced streaming simulation", "info");
+            updateMetrics();
+            
+            // Simulate real-time network fluctuations
+            setInterval(simulateNetworkFluctuations, 2000);
+            setInterval(updateMetrics, 1000);
+        }
+
+        function renderPlaylist() {
+            const playlist = document.getElementById('playlist');
+            
+            const html = streamingSongs.map((song, index) => `
+                <div class="song-item ${index === currentSongIndex ? 'current' : ''}" onclick="loadSong(${index})">
+                    <div class="song-number">${index + 1}</div>
+                    <div class="song-details">
+                        <div class="song-title">${song.title}</div>
+                        <div class="song-artist">${song.artist} • ${song.genre}</div>
+                    </div>
+                    <div class="song-duration">${formatDuration(song.duration)}</div>
+                </div>
+            `).join('');
+
+            playlist.innerHTML = html;
+        }
+
+        function loadSong(index) {
+            if (index < 0 || index >= streamingSongs.length) return;
+
+            // Stop current playback
+            stopPlayback();
+
+            currentSongIndex = index;
+            currentSong = streamingSongs[index];
+            currentTime = 0;
+
+            // Update UI
+            document.getElementById('currentTitle').textContent = currentSong.title;
+            document.getElementById('currentArtist').textContent = `${currentSong.artist} • ${currentSong.album}`;
+            document.getElementById('totalTime').textContent = formatDuration(currentSong.duration);
+            document.getElementById('albumArt').textContent = getAlbumEmoji(currentSong.genre);
+
+            // Initialize streaming for this song
+            initializeSongStreaming();
+            renderPlaylist();
+            
+            logEvent(`Loading: "${currentSong.title}" by ${currentSong.artist}`, "info");
+        }
+
+        function initializeSongStreaming() {
+            // Calculate total chunks needed
+            totalChunks = Math.ceil(currentSong.duration / CHUNK_SIZE);
+            bufferChunks = new Array(totalChunks).fill('empty');
+            loadedChunks = 0;
+
+            // Initialize audio element
+            if (audioElement) {
+                audioElement.pause();
+                audioElement = null;
+            }
+
+            // Create new audio element (simulated)
+            audioElement = {
+                currentTime: 0,
+                duration: currentSong.duration,
+                paused: true,
+                volume: volume / 100,
+                play: function() { this.paused = false; },
+                pause: function() { this.paused = true; },
+                addEventListener: function() {}
+            };
+
+            updateChunkVisualizer();
+            startBuffering();
+        }
+
+        async function startBuffering() {
+            const quality = QUALITY_SETTINGS[currentQuality];
+            const speed = typeof NETWORK_SPEEDS[networkSpeed] === 'function' 
+                ? NETWORK_SPEEDS[networkSpeed]() 
+                : NETWORK_SPEEDS[networkSpeed];
+
+            logEvent(`Starting buffer with ${currentQuality} quality (${quality.bitrate} kbps)`, "info");
+            logEvent(`Network speed: ${speed.toFixed(1)} Mbps`, "info");
+
+            // Buffer initial chunks
+            for (let i = 0; i < Math.min(6, totalChunks); i++) {
+                setTimeout(() => loadChunk(i), i * (quality.chunkSize / speed) * 1000);
+            }
+        }
+
+        async function loadChunk(chunkIndex) {
+            if (chunkIndex >= totalChunks || bufferChunks[chunkIndex] !== 'empty') return;
+
+            bufferChunks[chunkIndex] = 'loading';
+            updateChunkVisualizer();
+
+            const quality = QUALITY_SETTINGS[currentQuality];
+            const speed = typeof NETWORK_SPEEDS[networkSpeed] === 'function' 
+                ? NETWORK_SPEEDS[networkSpeed]() 
+                : NETWORK_SPEEDS[networkSpeed];
+
+            // Simulate chunk loading time
+            const loadTime = (quality.chunkSize / speed) * 1000;
+            
+            logEvent(`Loading chunk ${chunkIndex + 1}/${totalChunks} (${loadTime.toFixed(0)}ms)`, "info");
+
+            setTimeout(() => {
+                // Simulate network issues
+                if (networkSpeed === 'unstable' && Math.random() < 0.2) {
+                    bufferChunks[chunkIndex] = 'empty';
+                    logEvent(`Chunk ${chunkIndex + 1} failed to load - retrying...`, "warning");
+                    setTimeout(() => loadChunk(chunkIndex), 1000);
+                    return;
+                }
+
+                bufferChunks[chunkIndex] = 'buffered';
+                loadedChunks++;
+                
+                const chunkSizeMB = (quality.bitrate * CHUNK_SIZE) / (8 * 1024); // Convert to MB
+                streamingMetrics.dataUsed += chunkSizeMB;
+                streamingMetrics.chunksLoaded++;
+
+                updateChunkVisualizer();
+                logEvent(`Chunk ${chunkIndex + 1} loaded successfully (${chunkSizeMB.toFixed(2)} MB)`, "info");
+
+                // Continue buffering ahead if needed
+                if (isPlaying && chunkIndex < totalChunks - 1) {
+                    const currentChunk = Math.floor(currentTime / CHUNK_SIZE);
+                    if (chunkIndex < currentChunk + 6) { // Buffer 6 chunks ahead
+                        loadChunk(chunkIndex + 1);
+                    }
+                }
+            }, loadTime);
+        }
+
+        function updateChunkVisualizer() {
+            const container = document.getElementById('chunkContainer');
+            const currentChunk = Math.floor(currentTime / CHUNK_SIZE);
+
+            container.innerHTML = bufferChunks.map((status, index) => {
+                let className = 'chunk ';
+                if (index === currentChunk) className += 'played';
+                else className += status;
+
+                return `<div class="${className}" title="Chunk ${index + 1}: ${status}"></div>`;
+            }).join('');
+
+            // Update buffer health
+            const bufferedChunks = bufferChunks.filter(chunk => chunk === 'buffered').length;
+            streamingMetrics.bufferHealth = Math.round((bufferedChunks / totalChunks) * 100);
+        }
+
+        function togglePlayback() {
+            if (!currentSong) {
+                logEvent("No song selected", "warning");
+                return;
+            }
+
+            if (isPlaying) {
+                pausePlayback();
+            } else {
+                startPlayback();
+            }
+        }
+
+        function startPlayback() {
+            const currentChunk = Math.floor(currentTime / CHUNK_SIZE);
+            
+            // Check if we have enough buffer
+            if (bufferChunks[currentChunk] !== 'buffered' && bufferChunks[currentChunk] !== 'played') {
+                document.getElementById('loadingIndicator').style.display = 'block';
+                logEvent("Buffering... waiting for chunks to load", "warning");
+                
+                // Wait for buffer
+                const checkBuffer = setInterval(() => {
+                    const chunk = Math.floor(currentTime / CHUNK_SIZE);
+                    if (bufferChunks[chunk] === 'buffered') {
+                        clearInterval(checkBuffer);
+                        document.getElementById('loadingIndicator').style.display = 'none';
+                        startPlayback();
+                    }
+                }, 100);
+                return;
+            }
+
+            isPlaying = true;
+            audioElement.play();
+            
+            document.getElementById('playIcon').className = 'fas fa-pause';
+            document.getElementById('loadingIndicator').style.display = 'none';
+            
+            logEvent(`Playback started: "${currentSong.title}"`, "info");
+            
+            // Start playback timer
+            startPlaybackTimer();
+            
+            // Continue buffering ahead
+            continueBuffering();
+        }
+
+        function pausePlayback() {
+            isPlaying = false;
+            audioElement.pause();
+            
+            document.getElementById('playIcon').className = 'fas fa-play';
+            logEvent("Playback paused", "info");
+        }
+
+        function stopPlayback() {
+            isPlaying = false;
+            if (audioElement) {
+                audioElement.pause();
+                audioElement.currentTime = 0;
+            }
+            document.getElementById('playIcon').className = 'fas fa-play';
+        }
+
+        function startPlaybackTimer() {
+            const timer = setInterval(() => {
+                if (!isPlaying) {
+                    clearInterval(timer);
+                    return;
+                }
+
+                currentTime += 0.1;
+                streamingMetrics.totalPlaytime += 0.1;
+
+                // Check if we need to rebuffer
+                const currentChunk = Math.floor(currentTime / CHUNK_SIZE);
+                if (currentChunk < totalChunks && bufferChunks[currentChunk] !== 'buffered' && bufferChunks[currentChunk] !== 'played') {
+                    // Rebuffer event
+                    streamingMetrics.rebufferEvents++;
+                    isPlaying = false;
+                    document.getElementById('loadingIndicator').style.display = 'block';
+                    logEvent("Rebuffering required - playback interrupted", "warning");
+                    
+                    // Wait for buffer to recover
+                    setTimeout(() => {
+                        if (bufferChunks[currentChunk] === 'buffered') {
+                            isPlaying = true;
+                            document.getElementById('loadingIndicator').style.display = 'none';
+                            logEvent("Rebuffering complete - resuming playback", "info");
+                        }
+                    }, 1000);
+                }
+
+                // Mark chunk as played
+                if (currentChunk < totalChunks) {
+                    bufferChunks[currentChunk] = 'played';
+                }
+
+                // Update progress display
+                updateProgressDisplay();
+                updateChunkVisualizer();
+
+                // Check if song ended
+                if (currentTime >= currentSong.duration) {
+                    clearInterval(timer);
+                    songEnded();
+                }
+            }, 100);
+        }
+
+        function continueBuffering() {
+            if (!isPlaying) return;
+
+            const currentChunk = Math.floor(currentTime / CHUNK_SIZE);
+            const targetChunk = Math.min(currentChunk + Math.ceil(BUFFER_TARGET / CHUNK_SIZE), totalChunks - 1);
+
+            for (let i = currentChunk + 1; i <= targetChunk; i++) {
+                if (bufferChunks[i] === 'empty') {
+                    setTimeout(() => loadChunk(i), (i - currentChunk) * 200);
+                }
+            }
+        }
+
+        function updateProgressDisplay() {
+            const progressPercent = (currentTime / currentSong.duration) * 100;
+            const bufferedChunks = bufferChunks.filter((chunk, index) => 
+                chunk === 'buffered' && index <= Math.floor(currentTime / CHUNK_SIZE) + 6
+            ).length;
+            const bufferPercent = (bufferedChunks / totalChunks) * 100;
+
+            document.getElementById('progressFill').style.width = `${progressPercent}%`;
+            document.getElementById('bufferIndicator').style.width = `${bufferPercent}%`;
+            document.getElementById('currentTime').textContent = formatDuration(currentTime);
+        }
+
+        function seekTo(event) {
+            if (!currentSong) return;
+
+            const progressBar = event.currentTarget;
+            const rect = progressBar.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const newTime = (clickX / rect.width) * currentSong.duration;
+            
+            currentTime = newTime;
+            audioElement.currentTime = newTime;
+            
+            // Check if we need to load more chunks
+            const targetChunk = Math.floor(newTime / CHUNK_SIZE);
+            if (bufferChunks[targetChunk] !== 'buffered' && bufferChunks[targetChunk] !== 'played') {
+                pausePlayback();
+                loadChunk(targetChunk);
+                logEvent(`Seeking to ${formatDuration(newTime)} - loading chunk ${targetChunk + 1}`, "info");
+            }
+
+            updateProgressDisplay();
+        }
+
+        function previousSong() {
+            const newIndex = isShuffleMode 
+                ? Math.floor(Math.random() * streamingSongs.length)
+                : (currentSongIndex - 1 + streamingSongs.length) % streamingSongs.length;
+            loadSong(newIndex);
+        }
+
+        function nextSong() {
+            const newIndex = isShuffleMode 
+                ? Math.floor(Math.random() * streamingSongs.length)
+                : (currentSongIndex + 1) % streamingSongs.length;
+            loadSong(newIndex);
+        }
+
+        function songEnded() {
+            logEvent(`"${currentSong.title}" finished playing`, "info");
+            nextSong();
+        }
+
+        function toggleShuffle() {
+            isShuffleMode = !isShuffleMode;
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            
+            if (isShuffleMode) {
+                shuffleBtn.style.background = 'linear-gradient(135deg, #4CAF50, #45a049)';
+                logEvent("Shuffle mode enabled", "info");
+            } else {
+                shuffleBtn.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
+                logEvent("Shuffle mode disabled", "info");
+            }
+        }
+
+        function setQuality(quality) {
+            // Update active quality button
+            document.querySelectorAll('.quality-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-quality="${quality}"]`).classList.add('active');
+
+            const oldQuality = currentQuality;
+            currentQuality = quality;
+            
+            document.getElementById('qualityIndicator').textContent = 
+                `${QUALITY_SETTINGS[quality].bitrate} kbps - ${quality.charAt(0).toUpperCase() + quality.slice(1)}`;
+
+            logEvent(`Quality changed: ${oldQuality} → ${quality} (${QUALITY_SETTINGS[quality].bitrate} kbps)`, "info");
+
+            // Restart buffering with new quality
+            if (currentSong) {
+                // Clear existing buffer
+                bufferChunks = new Array(totalChunks).fill('empty');
+                loadedChunks = 0;
+                updateChunkVisualizer();
+                startBuffering();
+            }
+        }
+
+        function setNetworkSpeed(speed) {
+            // Update active network button
+            document.querySelectorAll('.network-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-speed="${speed}"]`).classList.add('active');
+
+            const oldSpeed = networkSpeed;
+            networkSpeed = speed;
+            
+            const speedValue = typeof NETWORK_SPEEDS[speed] === 'function' 
+                ? 'Variable' 
+                : `${NETWORK_SPEEDS[speed]} Mbps`;
+
+            logEvent(`Network speed: ${oldSpeed} → ${speed} (${speedValue})`, "info");
+        }
+
+        function setVolume(value) {
+            volume = value;
+            if (audioElement) {
+                audioElement.volume = value / 100;
+            }
+            
+            const icon = value > 50 ? 'volume-up' : value > 0 ? 'volume-down' : 'volume-mute';
+            document.querySelector('.volume-control i:first-child').className = `fas fa-${icon}`;
+        }
+
+        function simulateNetworkFluctuations() {
+            if (networkSpeed === 'unstable') {
+                const currentSpeed = NETWORK_SPEEDS.unstable();
+                streamingMetrics.downloadSpeed = currentSpeed;
+                
+                if (currentSpeed < 3 && isPlaying) {
+                    logEvent(`Network congestion detected (${currentSpeed.toFixed(1)} Mbps)`, "warning");
+                    
+                    // Simulate adaptive bitrate
+                    if (currentQuality === 'lossless') {
+                        setQuality('high');
+                        logEvent("Auto-switched to high quality due to network conditions", "warning");
+                    } else if (currentQuality === 'high') {
+                        setQuality('medium');
+                        logEvent("Auto-switched to medium quality due to network conditions", "warning");
+                    }
+                }
+            } else {
+                streamingMetrics.downloadSpeed = NETWORK_SPEEDS[networkSpeed];
+            }
+        }
+
+        function updateMetrics() {
+            document.getElementById('bufferHealth').textContent = `${streamingMetrics.bufferHealth}%`;
+            document.getElementById('downloadSpeed').textContent = streamingMetrics.downloadSpeed.toFixed(1);
+            document.getElementById('chunksLoaded').textContent = streamingMetrics.chunksLoaded;
+            document.getElementById('dataUsed').textContent = streamingMetrics.dataUsed.toFixed(1);
+            document.getElementById('bitrateIndicator').textContent = `${QUALITY_SETTINGS[currentQuality].bitrate} kbps`;
+        }
+
+        function initializeChunkVisualizer() {
+            // Create initial empty chunks
+            const container = document.getElementById('chunkContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 20; i++) {
+                const chunk = document.createElement('div');
+                chunk.className = 'chunk empty';
+                container.appendChild(chunk);
+            }
+        }
+
+        function logEvent(message, type = 'info') {
+            const logsContainer = document.getElementById('streamingLogs');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.innerHTML = `
+                <span class="log-timestamp">[${timestamp}]</span>
+                ${message}
+            `;
+            
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+
+            // Limit log entries
+            while (logsContainer.children.length > 50) {
+                logsContainer.removeChild(logsContainer.firstChild);
+            }
+        }
+
+        function getAlbumEmoji(genre) {
+            const emojis = {
+                'Classical': '🎼',
+                'Baroque': '🎭',
+                'Waltz': '💃',
+                'Jazz': '🎷',
+                'Rock': '🎸',
+                'Pop': '🎤',
+                'Electronic': '🎧'
+            };
+            return emojis[genre] || '🎵';
+        }
+
+        function formatDuration(seconds) {
+            if (!seconds || isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Advanced Streaming Features
+        function simulateNetworkInterruption() {
+            logEvent("Simulating network interruption...", "warning");
+            
+            // Pause playback
+            if (isPlaying) {
+                pausePlayback();
+                document.getElementById('loadingIndicator').style.display = 'block';
+            }
+
+            // Clear some buffer chunks
+            for (let i = 0; i < bufferChunks.length; i++) {
+                if (Math.random() < 0.3 && bufferChunks[i] === 'buffered') {
+                    bufferChunks[i] = 'empty';
+                }
+            }
+
+            updateChunkVisualizer();
+            streamingMetrics.rebufferEvents++;
+
+            // Recover after delay
+            setTimeout(() => {
+                logEvent("Network recovered - resuming stream", "info");
+                document.getElementById('loadingIndicator').style.display = 'none';
+                startBuffering();
+                
+                if (audioElement && !audioElement.paused) {
+                    setTimeout(() => startPlayback(), 1000);
+                }
+            }, 3000);
+        }
+
+        function enableAdaptiveBitrate() {
+            setInterval(() => {
+                if (!isPlaying) return;
+
+                const bufferHealthThreshold = 30;
+                const networkSpeedThreshold = 5;
+
+                if (streamingMetrics.bufferHealth < bufferHealthThreshold || 
+                    streamingMetrics.downloadSpeed < networkSpeedThreshold) {
+                    
+                    // Step down quality
+                    if (currentQuality === 'lossless') {
+                        setQuality('high');
+                        logEvent("Adaptive: Stepped down to high quality", "warning");
+                    } else if (currentQuality === 'high') {
+                        setQuality('medium');
+                        logEvent("Adaptive: Stepped down to medium quality", "warning");
+                    } else if (currentQuality === 'medium') {
+                        setQuality('low');
+                        logEvent("Adaptive: Stepped down to low quality", "warning");
+                    }
+                } else if (streamingMetrics.bufferHealth > 80 && streamingMetrics.downloadSpeed > 15) {
+                    // Step up quality
+                    if (currentQuality === 'low') {
+                        setQuality('medium');
+                        logEvent("Adaptive: Stepped up to medium quality", "info");
+                    } else if (currentQuality === 'medium') {
+                        setQuality('high');
+                        logEvent("Adaptive: Stepped up to high quality", "info");
+                    }
+                }
+            }, 5000);
+        }
+
+        function preloadNextSong() {
+            if (!isPlaying) return;
+
+            const nextIndex = (currentSongIndex + 1) % streamingSongs.length;
+            const nextSong = streamingSongs[nextIndex];
+            
+            // Simulate preloading first chunk of next song
+            setTimeout(() => {
+                logEvent(`Preloading: "${nextSong.title}" (first chunk)`, "info");
+                streamingMetrics.dataUsed += 0.5; // Simulate preload data
+            }, 5000);
+        }
+
+        // Real Audio Integration (for demo purposes)
+        function createAudioElement(song) {
+            // In a real app, this would load actual audio files
+            // For demo, we'll use Web Audio API to generate tones
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Generate a simple melody based on song ID
+            const frequencies = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88]; // C major scale
+            const frequency = frequencies[song.id % frequencies.length];
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.1);
+            
+            return {
+                oscillator,
+                gainNode,
+                audioContext,
+                start: () => oscillator.start(),
+                stop: () => {
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1);
+                    setTimeout(() => oscillator.stop(), 100);
+                }
+            };
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            switch (e.code) {
+                case 'Space':
+                    e.preventDefault();
+                    togglePlayback();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    previousSong();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    nextSong();
+                    break;
+                case 'KeyS':
+                    if (e.ctrlKey) {
+                        e.preventDefault();
+                        toggleShuffle();
+                    }
+                    break;
+                case 'KeyN':
+                    if (e.ctrlKey) {
+                        e.preventDefault();
+                        simulateNetworkInterruption();
+                    }
+                    break;
+            }
+        });
+
+        // Advanced Demo Features
+        function addAdvancedControls() {
+            const controlsContainer = document.querySelector('.controls');
+            
+            // Add network simulation button
+            const networkBtn = document.createElement('button');
+            networkBtn.className = 'control-btn';
+            networkBtn.innerHTML = '<i class="fas fa-wifi"></i>';
+            networkBtn.title = 'Simulate Network Issues (Ctrl+N)';
+            networkBtn.onclick = simulateNetworkInterruption;
+            controlsContainer.appendChild(networkBtn);
+
+            // Add adaptive bitrate toggle
+            const adaptiveBtn = document.createElement('button');
+            adaptiveBtn.className = 'control-btn';
+            adaptiveBtn.innerHTML = '<i class="fas fa-brain"></i>';
+            adaptiveBtn.title = 'Toggle Adaptive Bitrate';
+            adaptiveBtn.onclick = () => {
+                enableAdaptiveBitrate();
+                logEvent("Adaptive bitrate algorithm enabled", "info");
+                adaptiveBtn.style.background = 'linear-gradient(135deg, #4CAF50, #45a049)';
+            };
+            controlsContainer.appendChild(adaptiveBtn);
+        }
+
+        // Streaming Analytics Dashboard
+        function createAnalyticsDashboard() {
+            const metricsContainer = document.querySelector('.streaming-metrics');
+            
+            // Add rebuffer metric
+            const rebufferCard = document.createElement('div');
+            rebufferCard.className = 'metric-card';
+            rebufferCard.innerHTML = `
+                <div class="metric-value" id="rebufferEvents">0</div>
+                <div class="metric-label">Rebuffer Events</div>
+            `;
+            metricsContainer.appendChild(rebufferCard);
+
+            // Add playtime metric
+            const playtimeCard = document.createElement('div');
+            playtimeCard.className = 'metric-card';
+            playtimeCard.innerHTML = `
+                <div class="metric-value" id="totalPlaytime">0:00</div>
+                <div class="metric-label">Total Playtime</div>
+            `;
+            metricsContainer.appendChild(playtimeCard);
+
+            // Update metrics display
+            setInterval(() => {
+                document.getElementById('rebufferEvents').textContent = streamingMetrics.rebufferEvents;
+                document.getElementById('totalPlaytime').textContent = formatDuration(streamingMetrics.totalPlaytime);
+            }, 1000);
+        }
+
+        // Performance Monitoring
+        function monitorPerformance() {
+            setInterval(() => {
+                const bufferRatio = bufferChunks.filter(c => c === 'buffered').length / totalChunks;
+                const playbackRatio = bufferChunks.filter(c => c === 'played').length / totalChunks;
+                
+                // Simulate CDN performance
+                if (bufferRatio < 0.3 && isPlaying) {
+                    logEvent("Low buffer detected - switching to edge server", "warning");
+                }
+                
+                if (playbackRatio > 0.8 && !isPlaying) {
+                    logEvent("Song nearly complete - preloading next track", "info");
+                    preloadNextSong();
+                }
+            }, 2000);
+        }
+
+        // Initialize everything when page loads
+        window.addEventListener('load', () => {
+            initStreamingSystem();
+            addAdvancedControls();
+            createAnalyticsDashboard();
+            enableAdaptiveBitrate();
+            monitorPerformance();
+            
+            // Welcome message
+            setTimeout(() => {
+                logEvent("🎵 Welcome to StreamWise! Click any song to start streaming", "info");
+                logEvent("💡 Try different qualities and network speeds to see real buffering", "info");
+                logEvent("⌨️ Keyboard shortcuts: Space (play/pause), ← → (previous/next), Ctrl+N (network issues)", "info");
+            }, 1000);
+
+            // Auto-play demo after 3 seconds
+            setTimeout(() => {
+                loadSong(0);
+                setTimeout(() => startPlayback(), 1000);
+            }, 3000);
+        });
+
+        // Simulate real streaming behavior
+        function simulateRealStreaming() {
+            // Simulate CDN latency
+            const cdnLatencies = [50, 100, 150, 200]; // ms
+            const randomLatency = cdnLatencies[Math.floor(Math.random() * cdnLatencies.length)];
+            
+            // Simulate packet loss
+            if (Math.random() < 0.05 && networkSpeed === 'unstable') {
+                logEvent("Packet loss detected - retransmitting...", "warning");
+                return false;
+            }
+            
+            return true;
+        }
+
+        // Export streaming analytics
+        function exportStreamingAnalytics() {
+            const analytics = {
+                session: {
+                    timestamp: new Date().toISOString(),
+                    duration: streamingMetrics.totalPlaytime,
+                    songsPlayed: currentSongIndex + 1
+                },
+                performance: {
+                    bufferHealth: streamingMetrics.bufferHealth,
+                    rebufferEvents: streamingMetrics.rebufferEvents,
+                    dataUsage: streamingMetrics.dataUsed,
+                    averageQuality: currentQuality
+                },
+                network: {
+                    currentSpeed: streamingMetrics.downloadSpeed,
+                    qualitySwitches: 0, // Could track this
+                    chunkLoadTime: QUALITY_SETTINGS[currentQuality].chunkSize
+                }
+            };
+
+            console.log('Streaming Analytics:', analytics);
+            logEvent(`Analytics exported - ${streamingMetrics.dataUsed.toFixed(1)} MB used`, "info");
+        }
+
+        // Auto-export analytics every 30 seconds
+        setInterval(exportStreamingAnalytics, 30000);
+    </script>
+</body>
+</html>
